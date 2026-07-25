@@ -3,15 +3,23 @@ export default class FloatPlayer {
     videoId = null,
     src = null,
     trigger = null,
+    adopt = null,
+    scrollTrigger = null,
     padding = 16,
+    paddingTop = null,
     snap = true,
+    label = null,
+    placeholderText = '▶ Playing in floating window — tap to return',
     theme = {},
   } = {}) {
     this.videoId = videoId
     this.src = src
     this.padding = padding
+    this.paddingTop = paddingTop ?? padding
     this.snapEnabled = snap
     this.theme = theme
+    this.label = label
+    this.placeholderText = placeholderText
     this._open = false
     this._minimized = false
     this._dragging = false
@@ -19,8 +27,27 @@ export default class FloatPlayer {
     this._el = null
     this._mediaContainer = null
     this._mediaEl = null
+    this._adoptMode = false
+    this._adoptedEl = null
+    this._adoptSource = null
+    this._placeholder = null
+    this._scrollTriggerEl = null
     this._build()
-    this._bindTrigger(trigger)
+
+    // Resolve adopt element
+    if (adopt) {
+      this._adoptMode = true
+      this._adoptSource = typeof adopt === 'string' ? document.querySelector(adopt) : adopt
+    }
+
+    // Bind scroll trigger if provided
+    if (scrollTrigger) {
+      this._scrollTriggerEl = typeof scrollTrigger === 'string' ? document.querySelector(scrollTrigger) : scrollTrigger
+      this._bindScrollTrigger()
+    } else if (trigger !== false) {
+      // Only bind click trigger if scrollTrigger not used and trigger not explicitly disabled
+      this._bindTrigger(trigger)
+    }
   }
 
   _resolvedSrc() {
@@ -77,9 +104,10 @@ export default class FloatPlayer {
     }
     Object.entries({ ...defaults, ...this.theme }).forEach(([k, v]) => el.style.setProperty(k, v))
 
+    const labelText = this.label || '▶ Video'
     el.innerHTML = `
       <div class="yt-float-handle" style="padding:8px 12px;background:var(--fp-bg);cursor:grab;display:flex;align-items:center;gap:8px;">
-        <span class="yt-float-label" style="font-size:13px;color:var(--fp-color);font-family:sans-serif;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">▶ Video</span>
+        <span class="yt-float-label" style="font-size:13px;color:var(--fp-color);font-family:sans-serif;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${labelText}</span>
         <button class="yt-float-minimize" aria-label="Minimize" style="background:none;border:none;color:var(--fp-color);font-size:13px;cursor:pointer;padding:0 4px;line-height:1;opacity:.7;">▼</button>
         <button class="yt-float-close" aria-label="Close" style="background:none;border:none;color:var(--fp-color);font-size:16px;cursor:pointer;padding:0 4px;line-height:1;opacity:.7;">✕</button>
       </div>
@@ -109,6 +137,33 @@ export default class FloatPlayer {
     this._bindDrag(el.querySelector('.yt-float-handle'))
   }
 
+  _buildPlaceholder() {
+    if (this._placeholder) return this._placeholder
+    const ph = document.createElement('div')
+    ph.className = 'yt-float-placeholder'
+    Object.assign(ph.style, {
+      background: 'rgba(28,28,28,0.04)',
+      border: '2px dashed rgba(28,28,28,0.18)',
+      borderRadius: '4px',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      color: 'rgba(28,28,28,0.4)',
+      fontFamily: 'monospace',
+      fontSize: '0.8em',
+      cursor: 'pointer',
+      minHeight: '3.5rem',
+      margin: '1.5rem 0',
+    })
+    ph.textContent = this.placeholderText
+    ph.addEventListener('click', () => {
+      this.close()
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    })
+    this._placeholder = ph
+    return ph
+  }
+
   _bindTrigger(trigger) {
     let btn
     if (typeof trigger === 'string') btn = document.querySelector(trigger)
@@ -122,6 +177,21 @@ export default class FloatPlayer {
     btn.addEventListener('click', () => this.toggle())
   }
 
+  _bindScrollTrigger() {
+    if (!this._scrollTriggerEl) return
+    const checkScroll = () => {
+      if (this._open) {
+        // Close when placeholder (or trigger element) comes back into view
+        const checkEl = this._placeholder?.parentNode ? this._placeholder : this._scrollTriggerEl
+        if (checkEl.getBoundingClientRect().top >= 0) this.close()
+      } else {
+        // Open when trigger scrolls above viewport
+        if (this._scrollTriggerEl.getBoundingClientRect().top < 0) this.open()
+      }
+    }
+    window.addEventListener('scroll', checkScroll, { passive: true })
+  }
+
   _bindDrag(handle) {
     const onStart = (e) => {
       if (e.target.closest('button')) return
@@ -130,7 +200,8 @@ export default class FloatPlayer {
       const cy = e.touches ? e.touches[0].clientY : e.clientY
       this._dragOffset = { x: cx - rect.left, y: cy - rect.top }
       Object.assign(this._el.style, { left: rect.left + 'px', top: rect.top + 'px', right: 'auto', bottom: 'auto' })
-      if (this._mediaEl) this._mediaEl.style.pointerEvents = 'none'
+      const media = this._mediaContainer.firstElementChild
+      if (media) media.style.pointerEvents = 'none'
       handle.style.cursor = 'grabbing'
       this._dragging = true
     }
@@ -150,7 +221,8 @@ export default class FloatPlayer {
     const onEnd = () => {
       if (!this._dragging) return
       this._dragging = false
-      if (this._mediaEl) this._mediaEl.style.pointerEvents = ''
+      const media = this._mediaContainer.firstElementChild
+      if (media) media.style.pointerEvents = ''
       handle.style.cursor = 'grab'
       if (this.snapEnabled) this._snapToCorner()
     }
@@ -167,9 +239,10 @@ export default class FloatPlayer {
     const rect = this._el.getBoundingClientRect()
     const toRight = (rect.left + rect.width / 2) > window.innerWidth / 2
     const toBottom = (rect.top + rect.height / 2) > window.innerHeight / 2
-    const p = this.padding
-    const targetLeft = toRight ? window.innerWidth - rect.width - p : p
-    const targetTop = toBottom ? window.innerHeight - rect.height - p : p
+    const px = this.padding
+    const pt = this.paddingTop
+    const targetLeft = toRight ? window.innerWidth - rect.width - px : px
+    const targetTop = toBottom ? window.innerHeight - rect.height - px : pt
     this._el.style.transition = 'left .22s cubic-bezier(.4,0,.2,1), top .22s cubic-bezier(.4,0,.2,1)'
     this._el.style.left = targetLeft + 'px'
     this._el.style.top = targetTop + 'px'
@@ -177,38 +250,76 @@ export default class FloatPlayer {
   }
 
   open(videoIdOrSrc) {
-    if (videoIdOrSrc) {
-      if (videoIdOrSrc.includes('://') || videoIdOrSrc.startsWith('//')) {
-        this.src = videoIdOrSrc
-        this.videoId = null
-      } else {
-        this.videoId = videoIdOrSrc
-        this.src = null
+    // Allow switching media even when open (for trigger mode)
+    const alreadyOpen = this._open
+
+    if (this._adoptMode && this._adoptSource && !alreadyOpen) {
+      // Adopt mode: move existing element into pip (only on first open)
+      const el = this._adoptSource.querySelector('video, audio, .plyr, iframe') || this._adoptSource.firstElementChild
+      if (el) {
+        this._adoptedEl = el
+        const ph = this._buildPlaceholder()
+        this._adoptSource.parentNode.insertBefore(ph, this._adoptSource)
+        this._adoptSource.style.display = 'none'
+        this._mediaContainer.appendChild(el)
+        // Update label based on element type
+        const labelEl = this._el.querySelector('.yt-float-label')
+        if (labelEl && !this.label) {
+          labelEl.textContent = el.tagName === 'AUDIO' ? '♪ Audio' : '▶ Video'
+        }
+      }
+    } else if (!this._adoptMode) {
+      // Create mode: build iframe/audio from src
+      if (videoIdOrSrc) {
+        if (videoIdOrSrc.includes('://') || videoIdOrSrc.startsWith('//')) {
+          this.src = videoIdOrSrc
+          this.videoId = null
+        } else {
+          this.videoId = videoIdOrSrc
+          this.src = null
+        }
+      }
+      const resolved = this._resolvedSrc()
+      if (resolved) {
+        const isAudio = this._isAudioSrc(resolved)
+        this._ensureMedia(isAudio)
+        this._mediaEl.src = resolved
+        const labelEl = this._el.querySelector('.yt-float-label')
+        if (labelEl && !this.label) labelEl.textContent = isAudio ? '♪ Audio' : '▶ Video'
       }
     }
-    const resolved = this._resolvedSrc()
-    if (resolved) {
-      const isAudio = this._isAudioSrc(resolved)
-      this._ensureMedia(isAudio)
-      this._mediaEl.src = resolved
-      const label = this._el.querySelector('.yt-float-label')
-      if (label) label.textContent = isAudio ? '♪ Audio' : '▶ Video'
-    }
+
     if (this._minimized) this.minimize()
     this._el.style.display = 'block'
     this._open = true
   }
 
   close() {
-    this._el.style.display = 'none'
-    if (this._mediaEl) {
-      if (this._mediaEl.tagName === 'AUDIO') this._mediaEl.pause()
-      this._mediaEl.src = ''
+    if (!this._open) return
+
+    if (this._adoptMode && this._adoptedEl) {
+      // Return adopted element to its source
+      this._adoptSource.appendChild(this._adoptedEl)
+      this._adoptSource.style.display = ''
+      if (this._placeholder?.parentNode) {
+        this._placeholder.parentNode.removeChild(this._placeholder)
+      }
+      this._adoptedEl = null
+    } else {
+      // Clear created media
+      if (this._mediaEl) {
+        if (this._mediaEl.tagName === 'AUDIO') this._mediaEl.pause()
+        this._mediaEl.src = ''
+      }
     }
+
+    this._el.style.display = 'none'
     this._open = false
+
     if (this._minimized) {
       this._minimized = false
-      if (this._mediaEl) this._mediaEl.style.display = 'block'
+      const media = this._mediaContainer.firstElementChild
+      if (media) media.style.display = ''
       const btn = this._el.querySelector('.yt-float-minimize')
       btn.textContent = '▼'
       btn.setAttribute('aria-label', 'Minimize')
@@ -217,10 +328,16 @@ export default class FloatPlayer {
 
   minimize() {
     this._minimized = !this._minimized
-    if (this._mediaEl) this._mediaEl.style.display = this._minimized ? 'none' : 'block'
+    const media = this._mediaContainer.firstElementChild
+    if (media) media.style.display = this._minimized ? 'none' : ''
     const btn = this._el.querySelector('.yt-float-minimize')
     btn.textContent = this._minimized ? '▲' : '▼'
     btn.setAttribute('aria-label', this._minimized ? 'Expand' : 'Minimize')
+  }
+
+  setLabel(text) {
+    const labelEl = this._el.querySelector('.yt-float-label')
+    if (labelEl) labelEl.textContent = text
   }
 
   setTheme(vars) {
@@ -233,5 +350,6 @@ export default class FloatPlayer {
 
   destroy() {
     this._el.remove()
+    if (this._placeholder?.parentNode) this._placeholder.remove()
   }
 }

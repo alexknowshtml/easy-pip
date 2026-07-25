@@ -11,20 +11,18 @@
       background: #0f0f0f;
       color: #e0e0e0;
       min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 32px;
       padding: 40px 20px;
     }
-    h1 { font-size: 1.5rem; font-weight: 600; }
-    p { font-size: 0.95rem; color: #888; max-width: 480px; text-align: center; line-height: 1.6; }
+    .container { max-width: 720px; margin: 0 auto; }
+    h1 { font-size: 1.5rem; font-weight: 600; text-align: center; margin-bottom: 8px; }
+    .subtitle { font-size: 0.95rem; color: #888; text-align: center; margin-bottom: 40px; }
+    h2 { font-size: 1.1rem; font-weight: 600; margin: 48px 0 16px; border-bottom: 1px solid #333; padding-bottom: 8px; }
+    p { font-size: 0.9rem; color: #aaa; line-height: 1.6; margin-bottom: 16px; }
     .demo-controls {
       display: flex;
       flex-wrap: wrap;
       gap: 12px;
-      justify-content: center;
+      margin-bottom: 24px;
     }
     button {
       font-size: 14px;
@@ -49,62 +47,93 @@
       background: #1a1a1a;
       border: 1px solid #2a2a2a;
       border-radius: 8px;
-      padding: 20px 24px;
-      font-size: 13px;
+      padding: 16px 20px;
+      font-size: 12px;
       font-family: 'Menlo', 'Consolas', monospace;
       color: #a8d8a8;
-      max-width: 520px;
       white-space: pre;
       overflow-x: auto;
+      margin-bottom: 24px;
+    }
+    .scroll-demo {
+      background: #181818;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+    .scroll-demo video {
+      width: 100%;
+      border-radius: 4px;
+      background: #000;
+    }
+    .spacer {
+      height: 120vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #444;
+      font-size: 1.2rem;
     }
   </style>
 </head>
 <body>
-  <h1>FloatPlayer</h1>
-  <p>A draggable, snap-to-corner floating video widget. Zero dependencies. ~155 lines.</p>
+  <div class="container">
+    <h1>FloatPlayer</h1>
+    <p class="subtitle">A draggable, snap-to-corner floating video widget. Zero dependencies.</p>
 
-  <div class="demo-controls">
-    <button id="btn-rickroll" class="primary">▶ Watch Video</button>
-    <button id="btn-swap">Swap Video</button>
-    <button id="btn-destroy">Destroy</button>
-    <button id="btn-rebuild">Rebuild</button>
-  </div>
-
-  <code>import FloatPlayer from './float-player.js'
-
-const player = new FloatPlayer({
+    <!-- Mode 1: Trigger + Create -->
+    <h2>Mode 1: Trigger Button</h2>
+    <p>Click a button to open a YouTube embed in the pip. Classic use case.</p>
+    <div class="demo-controls">
+      <button id="btn-rickroll" class="primary">Watch Video</button>
+      <button id="btn-swap">Swap Video</button>
+    </div>
+    <code>new FloatPlayer({
   videoId: 'dQw4w9WgXcQ',
   trigger: '#btn-rickroll',
-  padding: 16,
-  snap: true,
 })</code>
+
+    <!-- Mode 2: Scroll + Adopt -->
+    <h2>Mode 2: Scroll-Triggered Adopt</h2>
+    <p>Scroll this video out of view — it floats into a pip. Scroll back up — it returns. No rebuffering because the DOM element is physically moved, not recreated.</p>
+    <div id="video-anchor" class="scroll-demo">
+      <video id="demo-video" controls poster="https://peach.blender.org/wp-content/uploads/bbb-splash.png">
+        <source src="https://download.blender.org/peach/trailer/trailer_480p.mov" type="video/mp4">
+      </video>
+    </div>
+    <code>new FloatPlayer({
+  adopt: '#video-anchor',
+  scrollTrigger: '#video-anchor',
+  paddingTop: 56,  // clear fixed headers
+  label: 'Big Buck Bunny',
+})</code>
+
+    <div class="spacer">↑ Scroll up to return video ↑</div>
+  </div>
 
   <script type="module">
     import FloatPlayer from './float-player.js'
 
-    let player = makePlayer()
-
-    function makePlayer() {
-      return new FloatPlayer({
-        videoId: 'dQw4w9WgXcQ',
-        trigger: '#btn-rickroll',
-        padding: 16,
-        snap: true,
-      })
-    }
+    // Mode 1: Trigger button
+    const triggerPlayer = new FloatPlayer({
+      videoId: 'dQw4w9WgXcQ',
+      trigger: '#btn-rickroll',
+      padding: 16,
+      snap: true,
+    })
 
     document.getElementById('btn-swap').addEventListener('click', () => {
-      // Big Buck Bunny trailer
-      player.open('aqz-KE-bpKQ')
+      triggerPlayer.open('aqz-KE-bpKQ')
     })
 
-    document.getElementById('btn-destroy').addEventListener('click', () => {
-      player.destroy()
-    })
-
-    document.getElementById('btn-rebuild').addEventListener('click', () => {
-      player.destroy()
-      player = makePlayer()
+    // Mode 2: Scroll-triggered adopt
+    const scrollPlayer = new FloatPlayer({
+      adopt: '#video-anchor',
+      scrollTrigger: '#video-anchor',
+      paddingTop: 56,
+      label: 'Big Buck Bunny',
+      theme: { '--fp-width': '280px' },
     })
   </script>
 </body>
