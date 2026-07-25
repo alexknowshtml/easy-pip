@@ -206,7 +206,7 @@ describe('minimize', () => {
     p.open()
     p.minimize()
     p.minimize()
-    expect(document.querySelector('.yt-float-media iframe').style.display).toBe('block')
+    expect(document.querySelector('.yt-float-media iframe').style.display).toBe('')
   })
 
   it('minimize button label toggles', () => {
@@ -225,7 +225,7 @@ describe('minimize', () => {
     p.open()
     p.minimize()
     p.open()
-    expect(document.querySelector('.yt-float-media iframe').style.display).toBe('block')
+    expect(document.querySelector('.yt-float-media iframe').style.display).toBe('')
   })
 
   it('close() resets minimize state so next open is not minimized', () => {
@@ -234,7 +234,7 @@ describe('minimize', () => {
     p.minimize()
     p.close()
     p.open()
-    expect(document.querySelector('.yt-float-media iframe').style.display).toBe('block')
+    expect(document.querySelector('.yt-float-media iframe').style.display).toBe('')
   })
 })
 
