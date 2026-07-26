@@ -1,3 +1,8 @@
+const _ICON_CHEVRON_DOWN = '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>'
+const _ICON_CHEVRON_UP = '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>'
+const _ICON_X = '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>'
+const _BTN_STYLE = 'background:none;border:none;color:var(--fp-color);padding:4px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;opacity:.65;transition:background .15s,opacity .15s;line-height:1;flex-shrink:0;'
+
 export default class FloatPlayer {
   constructor({
     videoId = null,
@@ -108,10 +113,10 @@ export default class FloatPlayer {
 
     const labelText = this.label || '▶ Video'
     el.innerHTML = `
-      <div class="yt-float-handle" style="padding:8px 12px;background:var(--fp-bg);cursor:grab;display:flex;align-items:center;gap:8px;">
-        <span class="yt-float-label" style="font-size:13px;color:var(--fp-color);font-family:sans-serif;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${labelText}</span>
-        <button class="yt-float-minimize" aria-label="Minimize" style="background:none;border:none;color:var(--fp-color);font-size:13px;cursor:pointer;padding:0 4px;line-height:1;opacity:.7;">▼</button>
-        <button class="yt-float-close" aria-label="Close" style="background:none;border:none;color:var(--fp-color);font-size:16px;cursor:pointer;padding:0 4px;line-height:1;opacity:.7;">✕</button>
+      <div class="yt-float-handle" style="padding:6px 10px;background:var(--fp-bg);cursor:grab;display:flex;align-items:center;gap:4px;">
+        <span class="yt-float-label" style="font-size:12px;color:var(--fp-color);font-family:sans-serif;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.01em;">${labelText}</span>
+        <button class="yt-float-minimize" aria-label="Minimize" style="${_BTN_STYLE}">${_ICON_CHEVRON_DOWN}</button>
+        <button class="yt-float-close" aria-label="Close" style="${_BTN_STYLE}">${_ICON_X}</button>
       </div>
       <div class="yt-float-media"></div>
     `
@@ -137,6 +142,11 @@ export default class FloatPlayer {
 
     el.querySelector('.yt-float-close').addEventListener('click', () => this.close())
     el.querySelector('.yt-float-minimize').addEventListener('click', () => this.minimize())
+
+    el.querySelectorAll('.yt-float-minimize, .yt-float-close').forEach(btn => {
+      btn.addEventListener('mouseenter', () => { btn.style.opacity = '1'; btn.style.background = 'rgba(255,255,255,0.12)' })
+      btn.addEventListener('mouseleave', () => { btn.style.opacity = '.65'; btn.style.background = 'none' })
+    })
 
     this._bindDrag(el.querySelector('.yt-float-handle'))
   }
@@ -335,7 +345,7 @@ export default class FloatPlayer {
     const media = this._mediaContainer.firstElementChild
     if (media) media.style.display = this._minimized ? 'none' : ''
     const btn = this._el.querySelector('.yt-float-minimize')
-    btn.textContent = this._minimized ? '▲' : '▼'
+    btn.innerHTML = this._minimized ? _ICON_CHEVRON_UP : _ICON_CHEVRON_DOWN
     btn.setAttribute('aria-label', this._minimized ? 'Expand' : 'Minimize')
   }
 

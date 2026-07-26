@@ -213,11 +213,11 @@ describe('minimize', () => {
     const p = new FloatPlayer({ videoId: 'abc123' })
     p.open()
     const btn = document.querySelector('.yt-float-minimize')
-    expect(btn.textContent).toBe('▼')
+    expect(btn.getAttribute('aria-label')).toBe('Minimize')
     p.minimize()
-    expect(btn.textContent).toBe('▲')
+    expect(btn.getAttribute('aria-label')).toBe('Expand')
     p.minimize()
-    expect(btn.textContent).toBe('▼')
+    expect(btn.getAttribute('aria-label')).toBe('Minimize')
   })
 
   it('open() auto-expands if minimized', () => {
