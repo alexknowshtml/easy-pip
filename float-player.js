@@ -7,6 +7,7 @@ export default class FloatPlayer {
     scrollTrigger = null,
     padding = 16,
     paddingTop = null,
+    corner = 'bottom-right',
     snap = true,
     label = null,
     placeholderText = '▶ Playing in floating window — tap to return',
@@ -16,6 +17,7 @@ export default class FloatPlayer {
     this.src = src
     this.padding = padding
     this.paddingTop = paddingTop ?? padding
+    this.corner = corner
     this.snapEnabled = snap
     this.theme = theme
     this.label = label
@@ -114,10 +116,12 @@ export default class FloatPlayer {
       <div class="yt-float-media"></div>
     `
 
+    const _isRight = !this.corner || this.corner.includes('right')
+    const _isTop = this.corner && this.corner.includes('top')
     Object.assign(el.style, {
       position: 'fixed',
-      right: this.padding + 'px',
-      bottom: this.padding + 'px',
+      [_isRight ? 'right' : 'left']: this.padding + 'px',
+      [_isTop ? 'top' : 'bottom']: (_isTop ? this.paddingTop : this.padding) + 'px',
       width: 'var(--fp-width)',
       borderRadius: 'var(--fp-radius)',
       boxShadow: 'var(--fp-shadow)',
